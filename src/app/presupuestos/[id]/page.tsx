@@ -83,20 +83,38 @@ export default function PresupuestoDetailPage() {
   const router = useRouter();
   const [budget, setBudget] = useState<BudgetDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
   const [creatingParte, setCreatingParte] = useState(false);
 
   useEffect(() => {
-    if (params.id) {
-      fetch(`/api/budgets/${params.id}`)
-        .then((r) => r.json())
-        .then((data) => {
-          setBudget(data);
-          setLoading(false);
-        })
-        .catch(() => setLoading(false));
-    }
-  }, [params.id]);
+    if (!params.id) return;
+    const controller = new AbortController();
+    const id = encodeURIComponent(String(params.id));
+    setLoading(true);
+    setBudget(null);
+    setLoadError(null);
+    fetch(`/api/budgets/${id}`, { cache: "no-store", signal: controller.signal })
+      .then(async (res) => {
+        if (res.status === 401) {
+          router.replace(`/acceso?next=${encodeURIComponent(`/presupuestos/${id}`)}`);
+          return;
+        }
+        if (res.status === 404) return;
+        if (!res.ok) throw new Error("Error al consultar el presupuesto");
+        const data = await res.json();
+        if (!controller.signal.aborted) setBudget(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setLoadError("No se pudo cargar el presupuesto. Recarga la página para volver a intentarlo.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [params.id, router]);
 
   const createParte = async () => {
     if (!budget) return;
@@ -194,6 +212,10 @@ export default function PresupuestoDetailPage() {
     showToast("success", "Recuerda adjuntar el PDF del presupuesto en Gmail.");
     window.location.href = `https://mail.google.com/mail/?${gmailParams.toString()}`;
   };
+
+  if (loadError) {
+    return <p role="alert" className="py-8 text-center text-slate-600">{loadError}</p>;
+  }
 
   if (loading) {
     return (
