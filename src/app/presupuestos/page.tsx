@@ -49,18 +49,25 @@ export default function PresupuestosPage() {
   const router = useRouter();
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [creatingParte, setCreatingParte] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/budgets")
-      .then((res) => res.json())
-      .then((data) => {
+    fetch("/api/budgets", { cache: "no-store" })
+      .then(async (res) => {
+        if (res.status === 401) {
+          router.replace("/acceso?next=%2Fpresupuestos");
+          return;
+        }
+        if (!res.ok) throw new Error("Error al consultar presupuestos");
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error("Respuesta de presupuestos inválida");
         setBudgets(data);
-        setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, []);
+      .catch(() => setLoadError("No se pudieron cargar los presupuestos. Recarga la página para volver a intentarlo."))
+      .finally(() => setLoading(false));
+  }, [router]);
 
   const isExpired = (validUntil: string) => {
     if (!validUntil) return false;
@@ -158,6 +165,10 @@ export default function PresupuestosPage() {
       setCreatingParte(null);
     }
   };
+
+  if (loadError) {
+    return <p role="alert" className="py-8 text-center text-slate-600">{loadError}</p>;
+  }
 
   if (loading) {
     return (
