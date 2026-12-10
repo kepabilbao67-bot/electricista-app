@@ -182,3 +182,127 @@ export function convertVolume(value: number, from: VolumeUnit, to: VolumeUnit): 
   const baseMm3 = value * factors[from];
   return baseMm3 / factors[to];
 }
+
+// --- Medición sobre foto con referencia conocida ---
+
+/** Escala (unidad real por píxel) a partir de una referencia de tamaño conocido. */
+export function escalaDesdeReferencia(longitudRealReferencia: number, pixelesReferencia: number): number {
+  if (!(longitudRealReferencia > 0) || !(pixelesReferencia > 0)) {
+    throw new Error("La referencia debe ser mayor que cero.");
+  }
+  return longitudRealReferencia / pixelesReferencia;
+}
+
+/** Convierte una distancia en píxeles a longitud real usando la escala calibrada. */
+export function medidaDesdePixeles(pixeles: number, escala: number): number {
+  if (pixeles < 0 || !(escala > 0)) throw new Error("Medida no válida.");
+  return pixeles * escala;
+}
+
+/**
+ * Margen de error orientativo (%) según lo grande que se vea la referencia.
+ * Es una estimación honesta, no una garantía: la perspectiva manda.
+ */
+export function margenErrorEstimado(pixelesReferencia: number): number {
+  if (pixelesReferencia >= 400) return 2;
+  if (pixelesReferencia >= 200) return 5;
+  if (pixelesReferencia >= 80) return 10;
+  return 20;
+}
+
+// --- Objetos redondos ---
+
+export function circunferencia(diametro: number): number {
+  if (diametro < 0) throw new Error("El diámetro no puede ser negativo.");
+  return Math.PI * diametro;
+}
+
+export function diametroDesdeCircunferencia(circ: number): number {
+  if (circ < 0) throw new Error("La circunferencia no puede ser negativa.");
+  return circ / Math.PI;
+}
+
+export function areaCirculoDesdeDiametro(diametro: number): number {
+  if (diametro < 0) throw new Error("El diámetro no puede ser negativo.");
+  return Math.PI * (diametro / 2) ** 2;
+}
+
+// --- Objeto 3D (caja envolvente) ---
+
+export interface Caja3D { ancho: number; alto: number; fondo: number; volumen: number; superficie: number }
+
+export function caja3D(ancho: number, alto: number, fondo: number): Caja3D {
+  if (!(ancho > 0) || !(alto > 0) || !(fondo > 0)) throw new Error("Ancho, alto y fondo deben ser mayores que cero.");
+  return {
+    ancho, alto, fondo,
+    volumen: ancho * alto * fondo,
+    superficie: 2 * (ancho * alto + ancho * fondo + alto * fondo),
+  };
+}
+
+// --- Funda de sofá ---
+
+export interface MedidasSofa {
+  /** Ancho total de brazo a brazo (cm) */
+  anchoTotal: number;
+  /** Fondo total, de delante a la pared (cm) */
+  fondo: number;
+  /** Alto total hasta arriba del respaldo (cm) */
+  altoRespaldo: number;
+  /** Alto del asiento desde el suelo (cm) */
+  altoAsiento: number;
+  /** Ancho de cada brazo (cm) */
+  anchoBrazo: number;
+  /** Alto de cada brazo desde el suelo (cm) */
+  altoBrazo: number;
+  /** Fondo útil del asiento (cm). Si no se indica, 65% del fondo total. */
+  fondoAsiento?: number;
+}
+
+export interface PiezaFunda { nombre: string; cantidad: number; anchoCm: number; altoCm: number; areaM2: number }
+
+export interface ResultadoFundaSofa {
+  piezas: PiezaFunda[];
+  areaTotalM2: number;
+  /** Metros lineales de tela del ancho indicado, con 15% de desperdicio de corte. */
+  metrosTela: number;
+  anchoInteriorCm: number;
+}
+
+/**
+ * Calcula las piezas de tela de una funda de sofá.
+ * holguraCm se añade a cada lado de cada pieza (para que entre y se pueda coser).
+ */
+export function fundaSofa(m: MedidasSofa, holguraCm = 3, anchoTelaCm = 140): ResultadoFundaSofa {
+  const campos: Array<[string, number]> = [
+    ["ancho total", m.anchoTotal], ["fondo", m.fondo], ["alto de respaldo", m.altoRespaldo],
+    ["alto de asiento", m.altoAsiento], ["ancho de brazo", m.anchoBrazo], ["alto de brazo", m.altoBrazo],
+  ];
+  for (const [nombre, v] of campos) {
+    if (!(v > 0)) throw new Error(`La medida «${nombre}» debe ser mayor que cero.`);
+  }
+  if (holguraCm < 0) throw new Error("La holgura no puede ser negativa.");
+  if (!(anchoTelaCm > 0)) throw new Error("El ancho de tela debe ser mayor que cero.");
+  const interior = m.anchoTotal - 2 * m.anchoBrazo;
+  if (!(interior > 0)) throw new Error("Los brazos ocupan todo el ancho: revisa ancho total y ancho de brazo.");
+  if (!(m.altoRespaldo > m.altoAsiento)) throw new Error("El alto de respaldo debe superar el alto de asiento.");
+  const fondoAsiento = m.fondoAsiento && m.fondoAsiento > 0 ? m.fondoAsiento : m.fondo * 0.65;
+  const h = 2 * holguraCm;
+  const defs: Array<[string, number, number, number]> = [
+    ["Espalda trasera", 1, m.anchoTotal, m.altoRespaldo],
+    ["Respaldo delantero", 1, interior, m.altoRespaldo - m.altoAsiento],
+    ["Asiento", 1, interior, fondoAsiento],
+    ["Frontal bajo asiento", 1, interior, m.altoAsiento],
+    ["Lateral de brazo", 2, m.fondo, m.altoBrazo],
+    ["Parte superior de brazo", 2, m.anchoBrazo, m.fondo],
+    ["Frontal de brazo", 2, m.anchoBrazo, m.altoBrazo],
+  ];
+  const piezas: PiezaFunda[] = defs.map(([nombre, cantidad, a, b]) => {
+    const anchoCm = a + h;
+    const altoCm = b + h;
+    return { nombre, cantidad, anchoCm, altoCm, areaM2: (anchoCm * altoCm * cantidad) / 10000 };
+  });
+  const areaTotalM2 = piezas.reduce((s, p) => s + p.areaM2, 0);
+  const metrosTela = (areaTotalM2 / (anchoTelaCm / 100)) * 1.15;
+  return { piezas, areaTotalM2, metrosTela, anchoInteriorCm: interior };
+}

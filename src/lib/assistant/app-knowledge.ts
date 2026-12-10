@@ -315,6 +315,25 @@ export const APP_MODULES: AppModule[] = [
       "Requiere consentimiento explícito del usuario final. No almacena PII sin autorización.",
     ],
   },
+  {
+    name: "Mediciones 360",
+    route: "/mediciones",
+    status: "PARCIAL",
+    description: "Medir objetos sobre fotos con una referencia de tamaño conocido (folio A4, tarjeta, metro): varias medidas etiquetadas por foto, objeto 3D con fotos de frente y lateral, asistente de funda de sofá por piezas con holgura y calculadoras de área, volumen y pendiente.",
+    features: [
+      "Foto con calibración por referencia: ancho, alto, largo, fondo, diámetro (con circunferencia) y diagonal",
+      "Objeto 3D guiado: frente + lateral (+ arriba opcional) => ancho x alto x fondo y volumen aproximado",
+      "Funda de sofá: piezas de tela con holgura configurable y metros de tela estimados",
+      "Calculadoras manuales de área, volumen y pendiente",
+      "Historial local con renombrar, borrar y exportar CSV",
+    ],
+    limitations: [
+      "Es una estimación: una foto sin referencia de tamaño conocido no puede dar medidas exactas; la perspectiva introduce error",
+      "El historial se guarda solo en el navegador/dispositivo; no se sincroniza ni se asocia aún a clientes o partes",
+    ],
+    usage: "Ve a /mediciones. Pon un folio A4 o un metro junto al objeto, haz la foto de frente, marca los extremos de la referencia y luego los de cada medida. Para 3D repite desde el lateral.",
+    warnings: ["Confirmar con cinta métrica las medidas clave antes de cortar tela o material caro."],
+  },
 ];
 
 /**

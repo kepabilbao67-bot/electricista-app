@@ -15,6 +15,14 @@ import {
   caidaPorMetro,
   convertArea,
   convertVolume,
+  escalaDesdeReferencia,
+  medidaDesdePixeles,
+  margenErrorEstimado,
+  circunferencia,
+  diametroDesdeCircunferencia,
+  areaCirculoDesdeDiametro,
+  caja3D,
+  fundaSofa,
 } from "../autonomo360/measurements";
 
 // --- Conversiones de longitud ---
@@ -164,5 +172,59 @@ describe("measurements: edge cases", () => {
   test("valores decimales", () => {
     const area = areaRectangulo(2.5, 4.2);
     assert.ok(Math.abs(area - 10.5) < 0.0001);
+  });
+});
+
+// --- Mediciones 360: foto, redondos, 3D y funda de sofá ---
+
+describe("measurements: foto con referencia", () => {
+  test("folio A4 de 297 px = 29,7 cm => 0,1 cm/px", () => {
+    const escala = escalaDesdeReferencia(29.7, 297);
+    assert.ok(Math.abs(medidaDesdePixeles(2000, escala) - 200) < 1e-9);
+  });
+  test("referencia inválida lanza error", () => {
+    assert.throws(() => escalaDesdeReferencia(0, 100));
+    assert.throws(() => escalaDesdeReferencia(10, 0));
+  });
+  test("margen menor cuanto mayor la referencia", () => {
+    assert.ok(margenErrorEstimado(500) < margenErrorEstimado(50));
+  });
+});
+
+describe("measurements: objetos redondos", () => {
+  test("circunferencia y vuelta al diámetro", () => {
+    assert.ok(Math.abs(circunferencia(10) - 31.4159) < 0.001);
+    assert.ok(Math.abs(diametroDesdeCircunferencia(circunferencia(37)) - 37) < 1e-9);
+  });
+  test("área desde diámetro", () => {
+    assert.ok(Math.abs(areaCirculoDesdeDiametro(20) - Math.PI * 100) < 1e-9);
+  });
+});
+
+describe("measurements: caja 3D", () => {
+  test("volumen y superficie", () => {
+    const c = caja3D(200, 90, 95);
+    assert.equal(c.volumen, 200 * 90 * 95);
+    assert.equal(c.superficie, 2 * (200 * 90 + 200 * 95 + 90 * 95));
+  });
+  test("dimensión cero lanza error", () => assert.throws(() => caja3D(0, 1, 1)));
+});
+
+describe("measurements: funda de sofá", () => {
+  const sofa = { anchoTotal: 200, fondo: 95, altoRespaldo: 90, altoAsiento: 45, anchoBrazo: 20, altoBrazo: 65 };
+  test("piezas con holgura y total de tela", () => {
+    const r = fundaSofa(sofa, 3, 140);
+    assert.equal(r.anchoInteriorCm, 160);
+    const espalda = r.piezas.find((p) => p.nombre === "Espalda trasera")!;
+    assert.equal(espalda.anchoCm, 206);
+    assert.equal(espalda.altoCm, 96);
+    assert.ok(r.areaTotalM2 > 5 && r.areaTotalM2 < 12);
+    assert.ok(r.metrosTela > r.areaTotalM2 / 1.4); // incluye desperdicio
+  });
+  test("más holgura = más tela", () => {
+    assert.ok(fundaSofa(sofa, 6).areaTotalM2 > fundaSofa(sofa, 0).areaTotalM2);
+  });
+  test("brazos imposibles lanzan error", () => {
+    assert.throws(() => fundaSofa({ ...sofa, anchoBrazo: 120 }));
   });
 });

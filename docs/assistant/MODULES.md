@@ -18,6 +18,7 @@
 | Exportar | /exportar | REAL | CSV + JSON backup |
 | Configuración | /configuracion | REAL | Personalización White-Label (datos empresa, series, IVA e IBAN) |
 | Prospector B2B | /api/prospector | PARCIAL | Endpoint de prospección B2B verificada con Rate Limiting y Honeypot |
+| Mediciones 360 | /mediciones | PARCIAL | Medir sobre foto con referencia conocida (A4/tarjeta/metro), objeto 3D frente+lateral, funda de sofá por piezas con holgura, calculadoras área/volumen/pendiente. Estimación, historial local sin sincronizar |
 
 ## Estados
 

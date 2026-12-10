@@ -1,5 +1,12 @@
 # Changelog del Asistente
 
+## 2026-12-10-v1 — Mediciones 360 completa (rama feature/mediciones-360-completa, PR pendiente de revisión)
+- Foto con referencia conocida y varias medidas etiquetadas (ancho/alto/largo/fondo/diámetro con circunferencia/diagonal) con margen de error orientativo.
+- Objeto 3D guiado con fotos de frente y lateral (+ arriba opcional): ancho x alto x fondo y volumen aproximado.
+- Asistente de funda de sofá: piezas de tela con holgura configurable y metros de tela estimados; medidas editables a mano.
+- Calculadoras manuales de área, volumen y pendiente; historial local con renombrar, borrar y exportar CSV.
+- Limitación documentada: estimación dependiente de referencia y perspectiva; historial solo en el dispositivo, sin sincronizar ni asociar a clientes/partes.
+
 ## 2026-10-18-v3 — Nueva obra del mismo cliente (local)
 - Duplicar conserva cliente y conceptos, deja obra/dirección vacías y abre edición para indicar el nuevo destino.
 
