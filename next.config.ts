@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns", "recharts"],
   },
+  async rewrites() {
+    // Web comercial pública de S&H Eléctricas (estática, sin datos privados)
+    return { beforeFiles: [{ source: "/s-h-electricas", destination: "/sh-web/index.html" }], afterFiles: [], fallback: [] };
+  },
   async headers() {
     return [
       {
