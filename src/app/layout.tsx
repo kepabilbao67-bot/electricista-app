@@ -13,7 +13,12 @@ const companyProfile = loadCompanyProfile();
 const activeModules = getActiveModules(verticalConfig.modules);
 
 const navItems = [
-  ...activeModules.map((m) => ({ href: m.href, label: m.label, iconKey: m.iconKey })),
+  ...activeModules.flatMap((m) => [
+    { href: m.href, label: m.label, iconKey: m.iconKey },
+    ...(verticalConfig.id === "electricista" && m.href === "/" ? [
+      { href: "/web-del-cliente", label: "Web S&H Eléctricas", iconKey: "building-2" },
+    ] : []),
+  ]),
   ...(verticalConfig.id === "electricista" ? [
     { href: "/faltantes", label: "Faltantes de obra", iconKey: "package" },
     { href: "/mediciones", label: "Mediciones 360", iconKey: "wrench" },
