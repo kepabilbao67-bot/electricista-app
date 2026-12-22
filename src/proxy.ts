@@ -27,6 +27,7 @@ async function sessionValid(request: NextRequest): Promise<boolean> {
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (path === "/s-h-electricas" || path.startsWith("/sh-web/")) return NextResponse.next();
   if (path === "/acceso" || path === "/api/session-login" ||
       path === "/restablecer" || path === "/api/password-recovery") return NextResponse.next();
 
